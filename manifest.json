@@ -1,0 +1,14 @@
+{
+  "display_name": "sleepy archive",
+  "loading_order": 1,
+  "requires": [],
+  "optional": [],
+  "dependencies": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "vuntugh-web",
+  "version": "1.0.0",
+  "homePage": "https://github.com/vuntugh-web/sleepy-archive",
+  "auto_update": true,
+  "minimum_client_version": "1.12.0"
+}
