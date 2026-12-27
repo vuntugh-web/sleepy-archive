@@ -163,3 +163,61 @@
     .sleepy-archive__pack-top { flex-direction: column; }
     .sleepy-archive__pack-toggle { align-self: flex-start; }
 }
+
+
+.sleepy-archive__choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: 8px;
+    margin: 10px 0 13px;
+}
+.sleepy-archive__choice {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 1px solid var(--sa-line);
+    border-radius: 12px;
+    color: var(--sa-ink);
+    background: rgba(255,255,255,.52);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.sleepy-archive__choice:hover:not(:disabled) {
+    border-color: var(--pack-accent, var(--sa-lilac));
+    background: rgba(232,222,247,.52);
+    transform: translateY(-1px);
+}
+.sleepy-archive__choice.is-active {
+    border-color: var(--pack-accent, var(--sa-lilac));
+    background: color-mix(in srgb, var(--pack-accent, var(--sa-lilac)) 13%, white);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pack-accent, var(--sa-lilac)) 28%, transparent);
+}
+.sleepy-archive__choice:disabled { opacity: 1; cursor: default; }
+.sleepy-archive__choice-dot {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    border: 1px solid color-mix(in srgb, var(--pack-accent, var(--sa-lilac)) 72%, #77668e);
+    border-radius: 50%;
+    background: var(--pack-accent, var(--sa-lilac));
+    box-shadow: inset 0 0 0 4px rgba(255,255,255,.58), 0 0 10px color-mix(in srgb, var(--pack-accent, var(--sa-lilac)) 30%, transparent);
+}
+.sleepy-archive__choice-copy { display: grid; gap: 2px; min-width: 0; }
+.sleepy-archive__choice-name {
+    color: var(--sa-ink);
+    font: 600 15px/1.1 "Cormorant Garamond", Georgia, serif;
+    letter-spacing: .06em;
+}
+.sleepy-archive__choice-subtitle {
+    color: var(--sa-muted);
+    font: 11px/1.2 "Cormorant Garamond", Georgia, serif;
+}
+.sleepy-archive__choice-mark {
+    margin-left: auto;
+    color: var(--pack-accent, var(--sa-lilac));
+    font: 16px Georgia, serif;
+}
+.sleepy-archive__action:disabled { opacity: .55; cursor: default; }
