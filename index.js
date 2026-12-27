@@ -55,7 +55,7 @@ function currentPack() {
     return catalog.packs.find(pack => pack.id === activeId) ?? catalog.packs[0];
 }
 
-async function activatePack(pack) {
+async function activatePack(pack, { silent = false } = {}) {
     if (busy) return;
     busy = true;
     render();
@@ -78,7 +78,7 @@ async function activatePack(pack) {
         saveSettingsDebounced();
 
         await refreshChat();
-        notify(`Оформление «${pack.name}» применено.`, "success");
+        if (!silent) notify(`Оформление «${pack.name}» применено.`, "success");
     } catch (error) {
         console.error("[sleepy archive] Ошибка применения оформления:", error);
         notify("Не удалось применить оформление. Проверь консоль SillyTavern.", "error");
@@ -290,6 +290,13 @@ async function init() {
         if (!extension_settings[MODULE].activeStyle) {
             extension_settings[MODULE].activeStyle = saved.id;
             saveSettingsDebounced();
+        }
+
+        const installedScripts = getScriptsByType(GLOBAL);
+        const savedIds = new Set(saved.scriptIds || []);
+        const installedCount = installedScripts.filter(script => savedIds.has(script.id)).length;
+        if (installedCount !== savedIds.size) {
+            await activatePack(saved, { silent: true });
         }
 
         if (!mount()) {
