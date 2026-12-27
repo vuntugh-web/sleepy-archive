@@ -40,6 +40,30 @@
       "description": "Светлая лесная палитра с приглушёнными зелёными оттенками, астральными деталями и декоративными блоками.",
       "file": "data/sleepy_regex_forest_light_v2.json",
       "accent": "#4e6a2e"
+    },
+    {
+      "id": "original-violet",
+      "name": "original violet",
+      "subtitle": "оригинальное фиолетовое оформление · 19 regex scripts",
+      "description": "Оригинальная фиолетовая версия оформления с астральными деталями, информационными блоками, часами и визуальными рамками.",
+      "file": "data/sleepy_regex_original_violet.json",
+      "accent": "#837ba2"
+    },
+    {
+      "id": "rainbow-pastel",
+      "name": "rainbow pastel",
+      "subtitle": "пастельное радужное оформление · 19 regex scripts",
+      "description": "Мягкая пастельная радужная палитра с плавными переливами и цветными акцентами.",
+      "file": "data/sleepy_regex_rainbow_pastel.json",
+      "accent": "#c08ad0"
+    },
+    {
+      "id": "rainbow-bright",
+      "name": "rainbow bright",
+      "subtitle": "яркое радужное оформление · 19 regex scripts",
+      "description": "Яркая насыщенная радужная палитра с динамичными цветовыми переливами.",
+      "file": "data/sleepy_regex_rainbow_bright.json",
+      "accent": "#ff3d7f"
     }
   ]
 }
