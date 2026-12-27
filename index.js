@@ -9,6 +9,7 @@ const GLOBAL = SCRIPT_TYPES.GLOBAL;
 let catalog;
 let root;
 let busy = false;
+let initializing = false;
 
 function notify(message, type = "info") {
     const fn = globalThis.toastr?.[type] ?? globalThis.toastr?.info;
@@ -235,7 +236,8 @@ function render() {
 }
 
 async function init() {
-    if (root) return;
+    if (root || initializing) return;
+    initializing = true;
     try {
         catalog = await loadCatalog();
         extension_settings[MODULE] ??= {};
@@ -261,6 +263,8 @@ async function init() {
     } catch (error) {
         console.error("[sleepy archive] Ошибка запуска:", error);
         notify("Не удалось загрузить библиотеку Regex. Подробности — в консоли.", "error");
+    } finally {
+        initializing = false;
     }
 }
 
