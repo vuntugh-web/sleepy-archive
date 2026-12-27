@@ -12,6 +12,7 @@ let dialog = null;
 let busy = false;
 let initializing = false;
 let observer = null;
+let quickLauncher = null;
 
 function notify(message, type = "info") {
     const fn = globalThis.toastr?.[type] ?? globalThis.toastr?.info;
@@ -271,12 +272,31 @@ function render() {
 }
 
 function mount() {
-    if (root || !catalog) return Boolean(root);
-    const target = document.querySelector("#extensions_settings")
-        || document.querySelector("#extensions_settings2");
-    if (!target) return false;
-    target.append(createMenu());
-    return true;
+    if (!catalog) return false;
+
+    const target = document.querySelector('#extensions_settings') || document.querySelector('#extensions_settings2');
+    if (target && !root) target.append(createMenu());
+
+    // Add a direct launcher to SillyTavern's real Extensions dropdown.
+    const extensionsMenu = document.querySelector('#extensionsMenu');
+    if (extensionsMenu && !quickLauncher) {
+        quickLauncher = document.createElement('div');
+        quickLauncher.className = 'sleepy-archive__quick-entry';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'menu_button';
+        button.textContent = '☾  sleepy archive · regex-оформления';
+        button.addEventListener('click', () => {
+            openMenu();
+            extensionsMenu.style.display = 'none';
+        });
+        quickLauncher.append(button);
+        extensionsMenu.append(quickLauncher);
+    }
+
+    // Fallback: keep the dialog usable even if the settings panel is not mounted.
+    if (!root && document.body && quickLauncher) document.body.append(createMenu());
+    return Boolean(root?.isConnected && quickLauncher?.isConnected);
 }
 
 async function init() {
@@ -303,7 +323,8 @@ async function init() {
         if (!mount()) {
             if (!observer && document.body) {
                 observer = new MutationObserver(() => {
-                    if (mount()) {
+                    mount();
+                    if (root?.isConnected && quickLauncher?.isConnected) {
                         observer.disconnect();
                         observer = null;
                     }
