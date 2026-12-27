@@ -253,8 +253,7 @@ async function init() {
     }
 }
 
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, { once: true });
-} else {
+eventSource.on(event_types.APP_READY, init);
+if (document.readyState !== "loading" && (document.querySelector("#extensions_settings") || document.querySelector("#extensions_settings2"))) {
     init();
 }
