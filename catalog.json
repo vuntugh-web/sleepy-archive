@@ -8,6 +8,22 @@
       "description": "Светлая лавандовая палитра, астральные детали, часы, информационные блоки и визуальные рамки.",
       "file": "data/sleepy_regex_light_lilac.json",
       "accent": "#a88ade"
+    },
+    {
+      "id": "palette-light",
+      "name": "palette light",
+      "subtitle": "светлая палитра · 19 regex scripts",
+      "description": "Светлый вариант оформления с мягкими нейтральными оттенками.",
+      "file": "data/sleepy_regex_palette_light.json",
+      "accent": "#c9c1ba"
+    },
+    {
+      "id": "palette-dark",
+      "name": "palette dark",
+      "subtitle": "тёмная палитра · 19 regex scripts",
+      "description": "Тёмный вариант оформления с глубокими контрастными оттенками.",
+      "file": "data/sleepy_regex_palette_dark.json",
+      "accent": "#52423d"
     }
   ]
 }
