@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "light-lilac",
+      "name": "light lilac",
+      "subtitle": "лавандовое оформление · 19 regex scripts",
+      "description": "Светлая лавандовая палитра, астральные детали, часы, информационные блоки и визуальные рамки.",
+      "file": "data/sleepy_regex_light_lilac.json",
+      "accent": "#a88ade"
+    }
+  ]
+}
