@@ -24,6 +24,22 @@
       "description": "Тёмный вариант оформления с глубокими контрастными оттенками.",
       "file": "data/sleepy_regex_palette_dark.json",
       "accent": "#52423d"
+    },
+    {
+      "id": "forest-dark-v2",
+      "name": "forest dark v2",
+      "subtitle": "тёмное лесное оформление · 19 regex scripts",
+      "description": "Тёмная лесная палитра с природными зелёными оттенками, астральными деталями и декоративными блоками.",
+      "file": "data/sleepy_regex_forest_dark_v2.json",
+      "accent": "#6d7862"
+    },
+    {
+      "id": "forest-light-v2",
+      "name": "forest light v2",
+      "subtitle": "светлое лесное оформление · 19 regex scripts",
+      "description": "Светлая лесная палитра с приглушёнными зелёными оттенками, астральными деталями и декоративными блоками.",
+      "file": "data/sleepy_regex_forest_light_v2.json",
+      "accent": "#4e6a2e"
     }
   ]
 }
