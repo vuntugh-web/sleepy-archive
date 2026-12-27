@@ -6,10 +6,12 @@ const MODULE = "sleepy_archive";
 const CATALOG_URL = new URL("./catalog.json", import.meta.url);
 const GLOBAL = SCRIPT_TYPES.GLOBAL;
 
-let catalog;
-let root;
+let catalog = null;
+let root = null;
+let dialog = null;
 let busy = false;
 let initializing = false;
+let observer = null;
 
 function notify(message, type = "info") {
     const fn = globalThis.toastr?.[type] ?? globalThis.toastr?.info;
@@ -40,64 +42,91 @@ async function readPack(pack) {
     return valid;
 }
 
-function setPackScripts(packScripts) {
-    const current = getScriptsByType(GLOBAL);
-    const incomingIds = new Set(packScripts.map(script => script.id));
-    const oldById = new Map(current.map(script => [script.id, script]));
-    const replacements = packScripts.map(script => {
-        const old = oldById.get(script.id);
-        return { ...script, disabled: old ? Boolean(old.disabled) : Boolean(script.disabled) };
-    });
-    const kept = current.filter(script => !incomingIds.has(script.id));
-    return saveScriptsByType([...kept, ...replacements], GLOBAL);
+async function refreshChat() {
+    try {
+        if (typeof reloadCurrentChat === "function") await reloadCurrentChat();
+    } catch (error) {
+        console.warn("[sleepy archive] Не удалось обновить чат автоматически.", error);
+    }
 }
 
-async function activatePack(pack, preserveDisabled = true) {
+function currentPack() {
+    const activeId = extension_settings[MODULE]?.activeStyle;
+    return catalog.packs.find(pack => pack.id === activeId) ?? catalog.packs[0];
+}
+
+async function activatePack(pack) {
     if (busy) return;
     busy = true;
+    render();
     try {
         const scripts = await readPack(pack);
         const current = getScriptsByType(GLOBAL);
         const oldById = new Map(current.map(script => [script.id, script]));
         const replacements = scripts.map(script => ({
             ...script,
-            disabled: preserveDisabled && oldById.has(script.id)
+            disabled: oldById.has(script.id)
                 ? Boolean(oldById.get(script.id).disabled)
                 : Boolean(script.disabled),
         }));
         const ids = new Set(replacements.map(script => script.id));
         const kept = current.filter(script => !ids.has(script.id));
         await saveScriptsByType([...kept, ...replacements], GLOBAL);
+
+        extension_settings[MODULE] ??= {};
         extension_settings[MODULE].activeStyle = pack.id;
         saveSettingsDebounced();
-        render();
+
         await refreshChat();
-        notify(`Оформление «${pack.name}» включено.`, "success");
+        notify(`Оформление «${pack.name}» применено.`, "success");
     } catch (error) {
-        console.error("[sleepy archive] Не удалось переключить оформление:", error);
-        notify("Не удалось переключить оформление. Подробности — в консоли.", "error");
+        console.error("[sleepy archive] Ошибка применения оформления:", error);
+        notify("Не удалось применить оформление. Проверь консоль SillyTavern.", "error");
     } finally {
         busy = false;
+        render();
     }
 }
 
-async function refreshChat() {
-    try {
-        if (typeof reloadCurrentChat === "function") await reloadCurrentChat();
-    } catch (error) {
-        console.warn("[sleepy archive] Обнови текущий чат, чтобы увидеть изменения.", error);
+function closeMenu() {
+    if (!dialog) return;
+    if (typeof dialog.close === "function" && dialog.open) dialog.close();
+    else dialog.removeAttribute("open");
+}
+
+function openMenu() {
+    if (!dialog) return;
+    render();
+    if (typeof dialog.showModal === "function") {
+        if (!dialog.open) dialog.showModal();
+    } else {
+        dialog.setAttribute("open", "");
     }
 }
 
-function currentPack() {
-    return catalog.packs.find(pack => pack.id === extension_settings[MODULE].activeStyle) ?? catalog.packs[0];
-}
+function createMenu() {
+    root = document.createElement("section");
+    root.id = "sleepy_archive_settings";
+    root.className = "sleepy-archive";
 
-function render() {
-    if (!root || !catalog) return;
-    root.replaceChildren();
+    const launcher = document.createElement("button");
+    launcher.type = "button";
+    launcher.className = "sleepy-archive__launcher";
+    launcher.innerHTML = '<span class="sleepy-archive__launcher-icon" aria-hidden="true">☾</span><span><strong>sleepy archive</strong><small>выбор оформления чата</small></span><span class="sleepy-archive__launcher-arrow" aria-hidden="true">↗</span>';
+    launcher.addEventListener("click", openMenu);
+    root.append(launcher);
 
-    const header = document.createElement("div");
+    dialog = document.createElement("dialog");
+    dialog.className = "sleepy-archive__dialog";
+    dialog.setAttribute("aria-label", "Выбор оформления sleepy archive");
+    dialog.addEventListener("click", event => {
+        if (event.target === dialog) closeMenu();
+    });
+
+    const shell = document.createElement("div");
+    shell.className = "sleepy-archive__window";
+
+    const header = document.createElement("header");
     header.className = "sleepy-archive__heading";
     header.innerHTML = `
       <div class="sleepy-archive__sigil" aria-hidden="true">☾</div>
@@ -105,17 +134,34 @@ function render() {
         <div class="sleepy-archive__eyebrow">a little library of appearances</div>
         <div class="sleepy-archive__title">sleepy archive</div>
         <div class="sleepy-archive__subtitle">коллекция regex-оформлений</div>
-      </div>
-      <span class="sleepy-archive__sparkle" aria-hidden="true">✧</span>`;
-    root.append(header);
+      </div>`;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "sleepy-archive__close";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "Закрыть меню");
+    close.addEventListener("click", closeMenu);
+    header.append(close);
 
-    const body = document.createElement("div");
-    body.className = "sleepy-archive__body";
+    const content = document.createElement("div");
+    content.className = "sleepy-archive__content";
+    shell.append(header, content);
+    dialog.append(shell);
+    root.append(dialog);
+    render();
+    return root;
+}
+
+function render() {
+    if (!dialog || !catalog) return;
+    const content = dialog.querySelector(".sleepy-archive__content");
+    if (!content) return;
+    content.replaceChildren();
 
     const intro = document.createElement("p");
     intro.className = "sleepy-archive__intro";
-    intro.textContent = "Выбери одну палитру. Варианты используют общие Regex ID, поэтому одновременно активна только одна цветовая версия.";
-    body.append(intro);
+    intro.textContent = "Выбери оформление. При переключении заменяются только Regex Scripts этой коллекции; остальные твои Regex Scripts остаются нетронутыми.";
+    content.append(intro);
 
     const choices = document.createElement("div");
     choices.className = "sleepy-archive__choices";
@@ -128,6 +174,8 @@ function render() {
         button.className = "sleepy-archive__choice" + (selected ? " is-active" : "");
         button.style.setProperty("--pack-accent", pack.accent || "#a88ade");
         button.setAttribute("aria-pressed", String(selected));
+        button.disabled = busy || selected;
+
         const dot = document.createElement("span");
         dot.className = "sleepy-archive__choice-dot";
         const copy = document.createElement("span");
@@ -135,74 +183,61 @@ function render() {
         const name = document.createElement("span");
         name.className = "sleepy-archive__choice-name";
         name.textContent = pack.name;
-        const sub = document.createElement("span");
-        sub.className = "sleepy-archive__choice-subtitle";
-        sub.textContent = pack.subtitle || "";
-        copy.append(name, sub);
+        const subtitle = document.createElement("span");
+        subtitle.className = "sleepy-archive__choice-subtitle";
+        subtitle.textContent = pack.subtitle || "";
+        copy.append(name, subtitle);
+
         const mark = document.createElement("span");
         mark.className = "sleepy-archive__choice-mark";
-        mark.textContent = selected ? "✓" : "✧";
+        mark.textContent = selected ? "✓ выбрано" : "применить";
         button.append(dot, copy, mark);
-        button.disabled = busy || selected;
         button.addEventListener("click", () => activatePack(pack));
         choices.append(button);
     }
-    body.append(choices);
+    content.append(choices);
 
-    const card = document.createElement("article");
-    card.className = "sleepy-archive__pack";
-    const top = document.createElement("div");
-    top.className = "sleepy-archive__pack-top";
-    const titleWrap = document.createElement("div");
-    const title = document.createElement("div");
-    title.className = "sleepy-archive__pack-title";
-    title.textContent = active.name;
-    const description = document.createElement("div");
-    description.className = "sleepy-archive__pack-description";
+    const activeCard = document.createElement("section");
+    activeCard.className = "sleepy-archive__active";
+    const activeTitle = document.createElement("div");
+    activeTitle.className = "sleepy-archive__active-title";
+    activeTitle.textContent = `текущее оформление · ${active.name}`;
+    const description = document.createElement("p");
+    description.className = "sleepy-archive__description";
     description.textContent = active.description || "";
-    titleWrap.append(title, description);
-    top.append(titleWrap);
-    card.append(top);
+    activeCard.append(activeTitle, description);
 
     const current = getScriptsByType(GLOBAL);
     const ids = new Set(active.scriptIds || []);
     const scripts = current.filter(script => ids.has(script.id));
+
     const toolbar = document.createElement("div");
     toolbar.className = "sleepy-archive__toolbar";
 
-    const allOn = document.createElement("button");
-    allOn.type = "button";
-    allOn.className = "sleepy-archive__action";
-    allOn.textContent = "включить все";
-    allOn.disabled = busy;
-    allOn.addEventListener("click", async () => {
-        scripts.forEach(script => { script.disabled = false; });
-        await saveScriptsByType(current, GLOBAL);
-        render();
-        await refreshChat();
-    });
-
-    const allOff = document.createElement("button");
-    allOff.type = "button";
-    allOff.className = "sleepy-archive__action sleepy-archive__action--quiet";
-    allOff.textContent = "выключить все";
-    allOff.disabled = busy;
-    allOff.addEventListener("click", async () => {
-        scripts.forEach(script => { script.disabled = true; });
-        await saveScriptsByType(current, GLOBAL);
-        render();
-        await refreshChat();
-    });
-    toolbar.append(allOn, allOff);
-    card.append(toolbar);
-
-    const counter = document.createElement("div");
+    const counter = document.createElement("span");
     counter.className = "sleepy-archive__counter";
     const updateCounter = () => {
-        counter.textContent = `${scripts.filter(script => !script.disabled).length} / ${scripts.length} включено`;
+        counter.textContent = `${scripts.filter(script => !script.disabled).length} / ${scripts.length} элементов включено`;
     };
     updateCounter();
-    card.append(counter);
+
+    const makeToggle = (label, enabled) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "sleepy-archive__action";
+        button.textContent = label;
+        button.disabled = busy;
+        button.addEventListener("click", async () => {
+            scripts.forEach(script => { script.disabled = !enabled; });
+            button.disabled = true;
+            await saveScriptsByType(current, GLOBAL);
+            render();
+            await refreshChat();
+        });
+        return button;
+    };
+    toolbar.append(counter, makeToggle("включить все", true), makeToggle("выключить все", false));
+    activeCard.append(toolbar);
 
     const list = document.createElement("div");
     list.className = "sleepy-archive__script-list";
@@ -225,48 +260,60 @@ function render() {
         label.append(checkbox, name);
         list.append(label);
     }
-    card.append(list);
-    body.append(card);
+    activeCard.append(list);
+    content.append(activeCard);
 
     const footer = document.createElement("div");
     footer.className = "sleepy-archive__footer";
-    footer.textContent = "୨୧  настройки сохраняются автоматически  ୨୧";
-    body.append(footer);
-    root.append(body);
+    footer.textContent = "୨୧  выбор и настройки сохраняются автоматически  ୨୧";
+    content.append(footer);
+}
+
+function mount() {
+    if (root || !catalog) return Boolean(root);
+    const target = document.querySelector("#extensions_settings")
+        || document.querySelector("#extensions_settings2");
+    if (!target) return false;
+    target.append(createMenu());
+    return true;
 }
 
 async function init() {
-    if (root || initializing) return;
+    if (initializing) return;
     initializing = true;
     try {
-        catalog = await loadCatalog();
         extension_settings[MODULE] ??= {};
-        const savedId = extension_settings[MODULE].activeStyle;
-        const initial = catalog.packs.find(pack => pack.id === savedId) ?? catalog.packs[0];
-        await readPack(initial);
-        const current = getScriptsByType(GLOBAL);
-        const ids = new Set(initial.scriptIds);
-        const existing = current.filter(script => ids.has(script.id));
-        if (existing.length !== initial.scriptIds.length) {
-            await activatePack(initial, true);
-        } else {
-            render();
+        catalog ??= await loadCatalog();
+        for (const pack of catalog.packs) await readPack(pack);
+
+        const saved = currentPack();
+        if (!extension_settings[MODULE].activeStyle) {
+            extension_settings[MODULE].activeStyle = saved.id;
+            saveSettingsDebounced();
         }
 
-        const target = document.querySelector("#extensions_settings") || document.querySelector("#extensions_settings2");
-        if (!target) return;
-        root = document.createElement("section");
-        root.id = "sleepy_archive_settings";
-        root.className = "sleepy-archive";
-        target.append(root);
-        render();
+        if (!mount()) {
+            if (!observer && document.body) {
+                observer = new MutationObserver(() => {
+                    if (mount()) {
+                        observer.disconnect();
+                        observer = null;
+                    }
+                });
+                observer.observe(document.body, { childList: true, subtree: true });
+            }
+        }
     } catch (error) {
         console.error("[sleepy archive] Ошибка запуска:", error);
-        notify("Не удалось загрузить библиотеку Regex. Подробности — в консоли.", "error");
+        notify("Не удалось загрузить sleepy archive. Проверь консоль SillyTavern.", "error");
     } finally {
         initializing = false;
     }
 }
 
 eventSource.on(event_types.APP_READY, init);
-if (document.readyState !== "loading") init();
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+} else {
+    init();
+}
