@@ -1,4 +1,4 @@
-import { eventSource, event_types, reloadCurrentChat, saveSettingsDebounced } from "../../../script.js";
+import { eventSource, event_types, saveSettingsDebounced } from "../../../script.js";
 import { extension_settings } from "../../../extensions.js";
 import { getScriptsByType, saveScriptsByType, SCRIPT_TYPES } from "../../../extensions/regex/engine.js";
 
@@ -44,7 +44,8 @@ async function readPack(pack) {
 
 async function refreshChat() {
     try {
-        if (typeof reloadCurrentChat === "function") await reloadCurrentChat();
+        const reload = globalThis.SillyTavern?.getContext?.()?.reloadCurrentChat;
+        if (typeof reload === "function") await reload();
     } catch (error) {
         console.warn("[sleepy archive] Не удалось обновить чат автоматически.", error);
     }
