@@ -64,6 +64,22 @@
       "description": "Яркая насыщенная радужная палитра с динамичными цветовыми переливами.",
       "file": "data/sleepy_regex_rainbow_bright.json",
       "accent": "#ff3d7f"
+    },
+    {
+      "id": "mono-dark",
+      "name": "mono dark",
+      "subtitle": "монохромное тёмное оформление · 19 regex scripts",
+      "description": "Минималистичное тёмное монохромное оформление с нейтральными серыми оттенками.",
+      "file": "data/sleepy_regex_mono_dark.json",
+      "accent": "#777777"
+    },
+    {
+      "id": "mono-light",
+      "name": "mono light",
+      "subtitle": "монохромное светлое оформление · 19 regex scripts",
+      "description": "Минималистичное светлое монохромное оформление с нейтральными серыми оттенками.",
+      "file": "data/sleepy_regex_mono_light.json",
+      "accent": "#bdbdbd"
     }
   ]
 }
